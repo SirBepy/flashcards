@@ -1,0 +1,7 @@
+{
+  "title": "Flashcards",
+  "description": "Study flashcards covering JavaScript, TypeScript, Node.js, PostgreSQL, Redis, WebSockets, game architecture, and more.",
+  "tags": ["JavaScript", "TypeScript", "Node.js", "PostgreSQL", "Redis", "WebSockets", "Study Tool", "HTML", "CSS"],
+  "type": "web",
+  "deploy_url": ""
+}
