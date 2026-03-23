@@ -1,0 +1,86 @@
+[
+  {
+    "id": 401,
+    "cat": "PostgreSQL",
+    "q": "What is an index?",
+    "a": "Data structure that lets PostgreSQL find rows without scanning the whole table. Add to frequently queried columns.",
+    "detail": "Without index: WHERE player_id = 123 scans every row (sequential scan). With index: O(log n) lookup. B-tree is the default — keeps data sorted. CREATE INDEX idx_games_player_id ON games(player_id). When to add: columns in WHERE, JOIN, ORDER BY, high cardinality (many unique values). When NOT to add: low cardinality (boolean), write-heavy tables (every write must update the index), tiny tables. Check with EXPLAIN ANALYZE."
+  },
+  {
+    "id": 402,
+    "cat": "PostgreSQL",
+    "q": "What is a transaction?",
+    "a": "Group of operations that all succeed or all fail together. Prevents partial updates that leave data inconsistent.",
+    "detail": "BEGIN; UPDATE accounts SET balance = balance - 100 WHERE id = 1; UPDATE accounts SET balance = balance + 100 WHERE id = 2; COMMIT; — if server crashes between these, ROLLBACK undoes everything. In TypeORM: dataSource.transaction(async manager => { await manager.update(...); await manager.update(...); }). At Colonist: end of game — update all player ELOs, create game record, update leaderboard — atomically."
+  },
+  {
+    "id": 403,
+    "cat": "PostgreSQL",
+    "q": "What is ACID?",
+    "a": "Atomicity, Consistency, Isolation, Durability. Properties that guarantee reliable database transactions.",
+    "detail": "Atomicity: all operations succeed or none do. Consistency: data remains valid after transaction. Isolation: concurrent transactions don't interfere with each other. Durability: committed data survives crashes (written to disk). PostgreSQL is fully ACID compliant. Redis is NOT by default — data can be lost on crash (configure AOF persistence if needed). Use PostgreSQL for anything where ACID guarantees matter."
+  },
+  {
+    "id": 404,
+    "cat": "PostgreSQL",
+    "q": "What is the N+1 query problem?",
+    "a": "Fetching N records then making one extra DB query per record = N+1 queries instead of 1.",
+    "detail": "const games = await gameRepo.find(); // 1 query. for (game of games) { game.players = await playerRepo.find({gameId: game.id}); } // N more queries! 101 total. Fix: JOIN or eager loading. TypeORM: gameRepo.find({relations: ['players']}) — one query with JOIN. Or: createQueryBuilder().leftJoinAndSelect('game.players', 'player'). Detect: enable TypeORM logging and count queries per request."
+  },
+  {
+    "id": 405,
+    "cat": "PostgreSQL",
+    "q": "INNER vs LEFT JOIN?",
+    "a": "INNER = only rows with matches in both tables. LEFT = all left rows, NULL for unmatched right rows.",
+    "detail": "INNER JOIN users u ON g.player_id = u.id — only games with a valid user. Users with no games don't appear. LEFT JOIN users u ON g.player_id = u.id — ALL users appear. users with no games show NULL for game fields. For Colonist: get all players with their game count → LEFT JOIN (include players who haven't played yet). Get only players who have played → INNER JOIN. RIGHT JOIN is just LEFT JOIN with tables swapped — avoid for clarity."
+  },
+  {
+    "id": 406,
+    "cat": "PostgreSQL",
+    "q": "What is a migration?",
+    "a": "Version-controlled script that changes the database schema. Run them in order, never edit the database manually.",
+    "detail": "TypeORM: change entity → typeorm migration:generate → creates migration file with ALTER TABLE statements → typeorm migration:run applies it. Migrations can go up (apply) and down (revert). Stored in a migrations table so the DB knows which have been applied. Never manually ALTER TABLE in production — you lose track of what state the DB is in. Same migration file runs on dev, staging, and production ensuring identical schemas."
+  },
+  {
+    "id": 407,
+    "cat": "PostgreSQL",
+    "q": "What is a composite index?",
+    "a": "Index on multiple columns together. Fast when you frequently query by BOTH columns in combination.",
+    "detail": "CREATE INDEX idx_game_events_game_player ON game_events(game_id, player_id). Fast for: WHERE game_id = X AND player_id = Y. Also useful for: WHERE game_id = X (leftmost column). NOT useful for: WHERE player_id = Y alone (no leftmost column). Column order matters — put the more selective column first. For Colonist's game_events table, querying events for a specific player in a specific game is very common."
+  },
+  {
+    "id": 408,
+    "cat": "PostgreSQL",
+    "q": "What is JSONB?",
+    "a": "Binary JSON column type in PostgreSQL. Stores structured JSON data efficiently and supports indexing and querying into it.",
+    "detail": "Different from JSON (text) — JSONB is binary, faster to query, supports GIN indexes. Use for: semi-structured data where schema varies (game event payloads, settings, metadata). payload JSONB column stores {type:'ROAD_PLACED', edge:[1,2,'NE']} per game event. Query into it: WHERE payload->>'type' = 'DICE_ROLL'. Index into it: CREATE INDEX ON game_events USING GIN (payload). Don't use JSONB to avoid designing a proper schema — use it for genuinely variable data."
+  },
+  {
+    "id": 409,
+    "cat": "PostgreSQL",
+    "q": "What is EXPLAIN ANALYZE?",
+    "a": "Shows the query execution plan and actual timing. Essential for finding slow queries and verifying index usage.",
+    "detail": "EXPLAIN ANALYZE SELECT * FROM games WHERE player_id = 123; — shows whether it's doing a Seq Scan (bad, no index) or Index Scan (good). Shows actual rows, loops, and milliseconds. Seq Scan on a large table = missing index. Nested Loop with many iterations = potential N+1 at the DB level. Hash Join, Merge Join = efficient joins. Always run this before and after adding an index to verify it's actually being used."
+  },
+  {
+    "id": 410,
+    "cat": "PostgreSQL",
+    "q": "What is denormalization?",
+    "a": "Intentionally adding redundancy (duplicate data) to improve read performance at the cost of write complexity.",
+    "detail": "Normalization: player name stored once in users table, referenced by FK everywhere. Denormalized: store player_name on the games table too — faster reads (no join), but must update in two places when name changes. Common denormalization: storing user ELO on both users and game_players tables for fast leaderboard queries without joining. Caching in Redis is another form of denormalization. Trade-off: always weigh read speed gain vs write complexity and consistency risk."
+  },
+  {
+    "id": 411,
+    "cat": "PostgreSQL",
+    "q": "What is optimistic vs pessimistic locking?",
+    "a": "Optimistic = check for conflicts at save time (version column). Pessimistic = lock the record immediately (SELECT FOR UPDATE).",
+    "detail": "Pessimistic: SELECT * FROM games WHERE id=1 FOR UPDATE — locks the row, other transactions wait. Good for high-conflict scenarios (bank transfers). Optimistic: games has a 'version' column. Read version=5, make changes, UPDATE WHERE id=1 AND version=5 — if another transaction updated it first, version is now 6 and your update affects 0 rows. Retry or show conflict to user. Good for low-conflict scenarios (most web apps). TypeORM supports both patterns."
+  },
+  {
+    "id": 412,
+    "cat": "PostgreSQL",
+    "q": "What is connection pooling?",
+    "a": "Reuse a fixed set of pre-opened DB connections instead of opening new ones per request.",
+    "detail": "Opening a PostgreSQL connection: TCP handshake + auth + memory allocation on DB server — takes milliseconds but adds up. Pool keeps 10-20 connections open and reuses them. When query finishes, connection returns to pool rather than closing. If all connections busy, new requests queue up. TypeORM configures this via poolSize in DataSource. Typical size: 10-20. Monitor with pg_stat_activity — if you see many 'idle' connections, pool size may be too large."
+  }
+]

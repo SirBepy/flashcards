@@ -1,0 +1,72 @@
+[
+  {
+    "id": 601,
+    "cat": "PIXI.js",
+    "q": "What is PIXI.js?",
+    "a": "2D WebGL rendering engine. Uses GPU via WebGL for fast game graphics in the browser.",
+    "detail": "Colonist's game board — hexes, roads, cities, tokens, dice, animations — all rendered by PIXI. Why not DOM/CSS? DOM has huge overhead per element, CSS animations don't compose well for complex game scenes. Why not raw WebGL? Too low-level, requires writing GLSL shaders. PIXI is the sweet spot: high-level API (sprites, containers, animations) with GPU acceleration. 60fps with hundreds of animated elements."
+  },
+  {
+    "id": 602,
+    "cat": "PIXI.js",
+    "q": "What is WebGL?",
+    "a": "Browser API for GPU-accelerated 2D/3D graphics. Lower level than Canvas 2D. PIXI abstracts it.",
+    "detail": "WebGL communicates directly with the GPU using shader programs written in GLSL. Extremely fast for complex scenes but very low level — you manage GPU buffers, write vertex and fragment shaders, handle texture binding manually. PIXI abstracts all of this so you work with sprites and containers instead. Three.js does the same for 3D. Canvas 2D is CPU-rendered and much simpler but slower for complex scenes."
+  },
+  {
+    "id": 603,
+    "cat": "PIXI.js",
+    "q": "What is a game loop?",
+    "a": "Core loop running 60fps: update state → render. Delta time normalizes speed across different frame rates.",
+    "detail": "requestAnimationFrame provides the loop. PIXI has a built-in Ticker. Each frame: update game state, render scene. Delta time is crucial: player.x += 5 * delta (not just 5). At 60fps delta≈1, at 30fps delta≈2 — movement speed stays consistent regardless of frame rate. PIXI Ticker: app.ticker.add((delta) => { updateAnimations(delta); }). For Colonist: mainly handles animations (dice rolling, piece placement) triggered by WebSocket events."
+  },
+  {
+    "id": 604,
+    "cat": "PIXI.js",
+    "q": "What is a texture atlas (sprite sheet)?",
+    "a": "Single large image containing many sprites. Reduces GPU texture switches = massive performance gain.",
+    "detail": "Every texture switch (rendering a different image) has GPU overhead. Without atlas: 50 sprites = 50 texture switches. With atlas: all sprites packed into one image — all render with ONE texture switch. PIXI reads a JSON that maps sprite names to pixel coordinates in the atlas. Tools: TexturePacker. PIXI: PIXI.Assets.load('spritesheet.json') then PIXI.Texture.from('hex.png') references the atlas. At Colonist: all terrain hexes, roads, settlements, cities would be packed into atlases."
+  },
+  {
+    "id": 605,
+    "cat": "PIXI.js",
+    "q": "How do you handle clicks on PIXI sprites?",
+    "a": "Set sprite.eventMode = 'static' (or interactive = true in older PIXI). Then attach pointer events.",
+    "detail": "const hex = new PIXI.Sprite(texture); hex.eventMode = 'static'; hex.cursor = 'pointer'; hex.on('pointerdown', () => onHexClick(hexCoords)); app.stage.addChild(hex). For many clickable elements (entire game board), event delegation is more efficient: make the stage interactive, check e.target to find which hex was clicked. Avoid attaching individual listeners to every tile — one listener on the stage container is more performant."
+  },
+  {
+    "id": 606,
+    "cat": "PIXI.js",
+    "q": "How do you properly clean up PIXI objects to avoid memory leaks?",
+    "a": "Call sprite.destroy() with options. Textures must be explicitly freed from GPU memory.",
+    "detail": "sprite.destroy({ children: true, texture: true, baseTexture: true }) — removes from display list, frees GPU memory. PIXI textures live in GPU VRAM, not normal RAM — garbage collector doesn't handle them. When a game ends, destroy all game objects: gameContainer.destroy({children: true}). For textures shared across sprites, don't destroy the texture per-sprite — destroy it once when done. PIXI.Assets.unload('spritesheet.json') to unload cached assets."
+  },
+  {
+    "id": 607,
+    "cat": "PIXI.js",
+    "q": "What causes low FPS in a PIXI app?",
+    "a": "Too many draw calls, large uncompressed textures, not using texture atlases, re-rendering unchanged objects.",
+    "detail": "Too many draw calls: each sprite with a different texture = one draw call. Fix: texture atlases (all sprites in one texture = one draw call). Large textures: GPU runs out of VRAM. Fix: compress textures, use appropriate sizes. Overdraw: rendering many transparent layers on top of each other. Fix: minimize alpha blending. Update every object every frame: only update what changed. Chrome DevTools Performance tab → rendering flame graph identifies bottlenecks."
+  },
+  {
+    "id": 608,
+    "cat": "PIXI.js",
+    "q": "What is a PIXI Container?",
+    "a": "A group of display objects that can be moved, scaled, and rotated together as a unit.",
+    "detail": "const gameBoard = new PIXI.Container(); gameBoard.addChild(hex1, hex2, hex3); app.stage.addChild(gameBoard). Moving gameBoard moves all hexes together. Useful for organizing the scene: boardContainer, uiContainer, animationContainer. Set gameBoard.visible = false to hide the entire board. Containers have no visual representation — just a grouping mechanism. The stage (app.stage) is itself a Container — the root of the display tree."
+  },
+  {
+    "id": 609,
+    "cat": "PIXI.js",
+    "q": "How do you separate game state from rendering in PIXI?",
+    "a": "Keep game state as plain objects. PIXI layer only reads state and renders it. One-way data flow.",
+    "detail": "Don't put game logic inside PIXI event handlers. Don't store game state on sprites. Correct pattern: WebSocket event arrives → update plain JS state object → call render(state) → PIXI reads state and updates sprites. This makes the game logic testable without PIXI, makes debugging easier (inspect state object), and makes it possible to swap rendering libraries. Think of PIXI as a 'view layer' that shows whatever the state says."
+  },
+  {
+    "id": 610,
+    "cat": "PIXI.js",
+    "q": "What is the difference between Canvas 2D and WebGL rendering?",
+    "a": "Canvas 2D is CPU-rendered, simple API. WebGL uses GPU, much faster for complex scenes, PIXI uses it.",
+    "detail": "Canvas 2D: ctx.drawImage(img, x, y). CPU draws each pixel. Good for simple static graphics, charts, basic animations. Slow for many animated elements. WebGL: GPU parallelizes rendering thousands of elements simultaneously. PIXI uses WebGL by default, falls back to Canvas 2D if WebGL unavailable. For Colonist's game board with 100+ interactive elements and animations, WebGL (via PIXI) is the right choice."
+  }
+]

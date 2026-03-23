@@ -1,0 +1,142 @@
+[
+  {
+    "id": 701,
+    "cat": "Architecture",
+    "q": "What is separation of concerns?",
+    "a": "Each part of code has one responsibility. Game logic, rendering, and networking stay separate.",
+    "detail": "Don't mix DB queries into route handlers. Don't put game rules in the rendering code. Don't handle WebSocket messages inside PIXI event handlers. Typical layers: Routes (HTTP only), Service (business logic), Repository (database), each testable independently. At Colonist: PIXI layer only renders. State management layer holds game state. WebSocket layer handles messages and updates state. Benefits: each part can be changed, tested, or replaced without touching others."
+  },
+  {
+    "id": 702,
+    "cat": "Architecture",
+    "q": "Monolith vs microservices?",
+    "a": "Monolith = one codebase. Microservices = many small independent services. Colonist is almost certainly a monolith.",
+    "detail": "Monolith: simple, one deployment, direct function calls, shared database. Right for small teams. Microservices: each service independently deployed, separate DBs, communicate over network. Right when you have large teams with clear ownership boundaries or specific scaling needs. Martin Fowler: start monolith, extract microservices only when there's a proven need. For a 10-person team like Colonist, microservices would add enormous complexity with little benefit."
+  },
+  {
+    "id": 703,
+    "cat": "Architecture",
+    "q": "What is a feature flag?",
+    "a": "Toggle that enables/disables a feature without deploying new code. Ship dark, enable when ready.",
+    "detail": "if (flags.newMatchmaking === 'true') { return newAlgorithm(); } else { return oldAlgorithm(); }. Benefits: deploy code continuously without disrupting users, A/B test, instantly roll back (flip the flag, no redeploy), enable per-user/region/plan. Store flags in Redis or DB. Libraries: LaunchDarkly, Unleash, or simple homemade solution. At Colonist: when building a new game mode, ship it behind a flag — code in production but players can't access it yet."
+  },
+  {
+    "id": 704,
+    "cat": "Architecture",
+    "q": "What is technical debt?",
+    "a": "The future cost of shortcuts taken now. Like borrowing time from your future self with interest.",
+    "detail": "Quick hacks that work but aren't maintainable. Accumulates interest — gets harder to fix over time. Sometimes worth taking on intentionally (MVP, hard deadline, prototype). Key: track it explicitly and pay it down before it becomes too large. Signs: every change takes longer than expected, new devs struggle to understand code, tests are hard to write, small changes cause unexpected breakage. Colonist mentions codebase refactoring in reviews — they actively manage technical debt."
+  },
+  {
+    "id": 705,
+    "cat": "Architecture",
+    "q": "What is SSR vs CSR?",
+    "a": "SSR = HTML built on server, sent complete. CSR = shell sent, JavaScript builds the page in browser.",
+    "detail": "SSR: fast first paint, good SEO, server does more work. Used for: marketing pages, profiles, leaderboards where SEO matters. EJS is SSR. CSR: slower initial load (blank page while JS loads), rich interactions once loaded. Used for: web apps, dashboards, tools. PIXI game rendering is pure CSR. Colonist uses both: EJS SSR for lobby/profiles (SEO), PIXI CSR for the actual game. Next.js does hybrid (SSR first load, then CSR navigation)."
+  },
+  {
+    "id": 706,
+    "cat": "Architecture",
+    "q": "What is idempotency?",
+    "a": "An operation that produces the same result no matter how many times you call it.",
+    "detail": "PUT /games/123 {status:'finished'} — calling it 100 times leaves the game finished. Same result as calling it once. POST is NOT idempotent — calling POST /games 100 times creates 100 games. Why it matters: network failures cause retries. If your payment API is idempotent, retrying a failed request won't charge twice. Idempotency keys: client sends a unique key with the request, server remembers it and returns the same response if seen again. Critical for payment processing."
+  },
+  {
+    "id": 707,
+    "cat": "Architecture",
+    "q": "What is a CDN?",
+    "a": "Content Delivery Network. Serves static assets from servers geographically close to the user.",
+    "detail": "Colonist has players worldwide. Without CDN: Croatian player loads game assets from a US server — high latency. With CDN: assets served from edge nodes in Europe, Asia, Americas. Dramatically reduces load times. What goes on CDN: images, JS bundles, CSS, fonts. What doesn't: dynamic API responses (usually). Cloudflare, AWS CloudFront, Fastly. Also: CDN caches responses so your origin server gets less traffic."
+  },
+  {
+    "id": 708,
+    "cat": "Architecture",
+    "q": "What is eventual consistency?",
+    "a": "In distributed systems, data becomes consistent eventually but may not be immediately after a write.",
+    "detail": "Redis leaderboard and PostgreSQL leaderboard might be out of sync for 30 seconds (if you sync periodically). A player's rank update might take a moment to appear everywhere. This is a trade-off for availability and performance — strong consistency (every read sees latest write) requires coordination overhead. For leaderboards: slightly stale is acceptable. For financial transactions: strong consistency is required. Understand which data needs strong consistency vs can tolerate eventual consistency."
+  },
+  {
+    "id": 709,
+    "cat": "Architecture",
+    "q": "What is an ORM?",
+    "a": "Object Relational Mapper. Maps database tables to code objects. TypeORM does this for TypeScript/Node.",
+    "detail": "Instead of writing SQL strings, define TypeScript classes annotated with decorators. TypeORM generates and runs the SQL. Benefits: type-safe queries, auto-generated migrations from entity changes, relation handling (eager/lazy loading), database agnostic (switch PostgreSQL for MySQL with config change). Downsides: complex queries can be harder (sometimes raw SQL is clearer), hides what SQL is actually running (EXPLAIN ANALYZE becomes important), learning curve for the ORM itself."
+  },
+  {
+    "id": 710,
+    "cat": "Architecture",
+    "q": "What is a load balancer?",
+    "a": "Distributes incoming requests across multiple server instances. Required for horizontal scaling.",
+    "detail": "Sits in front of your servers. Routes each request to one server (round-robin, least connections, or hash-based). Handles health checks — if a server is down, stops sending traffic to it. SSL termination — handles HTTPS, backend servers get plain HTTP. For WebSockets: may need sticky sessions (always route a client to the same server) unless your app is fully stateless with Redis handling state. Nginx, HAProxy, AWS ALB, Digital Ocean Load Balancer."
+  },
+  {
+    "id": 711,
+    "cat": "Game Dev",
+    "q": "How do you design the database schema for a Catan game?",
+    "a": "users, games, game_players (junction), game_events (event log per move). Event log is most critical.",
+    "detail": "users: id, username, email, elo_rating. games: id, status, game_mode, settings JSONB. game_players: game_id, user_id, color, final_position, elo_change. game_events: id, game_id, player_id, sequence_number, event_type, payload JSONB, created_at. Index game_events on (game_id, sequence_number). Event log enables: full game replay, desync debugging, analytics, dispute resolution. Active game state in Redis during play, persisted to PostgreSQL on game end."
+  },
+  {
+    "id": 712,
+    "cat": "Game Dev",
+    "q": "How do you prevent cheating in a browser game?",
+    "a": "Server is source of truth. Client only sends intent. Server validates every action. Never trust anything from the client.",
+    "detail": "Client sends: {type:'PLACE_ROAD', edge:[1,2,'NE']}. Server checks: Is it this player's turn? Do they have the resources? Is this edge adjacent to their existing roads? Is it unoccupied? Only if all pass does server apply and broadcast. Client renders what server tells it. Even if someone modifies their JavaScript to send fake resources, the server rejects illegal actions. Rate limit game actions to prevent spam. Replay verification: re-simulate game from event log to detect impossible sequences."
+  },
+  {
+    "id": 713,
+    "cat": "Game Dev",
+    "q": "How do you implement a fair dice system?",
+    "a": "Deck-based system. Maintain a virtual deck of possible rolls, deal from it. Guarantees distribution, feels fair.",
+    "detail": "Pure Math.random() feels unfair — legitimate streaks feel manipulated. Colonist's approach: deck of 36 rolls (all combinations of two dice, correctly weighted). Shuffle and deal. Reshuffle when 12 cards remain. 30% probability reduction if same number would roll twice in a row. 1v1 mode additionally adjusts 7s based on player streak. Result: distribution guaranteed over 36 rolls while still feeling somewhat random. Much better player experience than pure RNG."
+  },
+  {
+    "id": 714,
+    "cat": "Game Dev",
+    "q": "How do you handle a game state desync?",
+    "a": "Detect via sequence numbers or checksums. Resync by sending full state snapshot from server. Log events for diagnosis.",
+    "detail": "Desync: different players see different board states. Detect: each event has a sequence number. If client receives seq=50 after seq=48 (gap), request resync. Or: server includes a hash of game state with each event — client computes its own hash and compares. Recovery: client sends REQUEST_FULL_STATE, server responds with complete serialized game state. Client replaces its local state entirely. Prevent: server is always the source of truth, validate all client actions, never accept client-computed state."
+  },
+  {
+    "id": 715,
+    "cat": "Game Dev",
+    "q": "How do you scale to 100k concurrent games?",
+    "a": "Stateless servers + Redis for shared state + Redis pub/sub for cross-server events + horizontal scaling.",
+    "detail": "Games are independent — Game A doesn't need to know about Game B. Active game state in Redis (fast). Any server can handle any game because state is in Redis not server memory. Cross-server: publish game events to Redis channel, all servers subscribed to that game forward to local players. Matchmaking queue in Redis. Load balancer distributes new connections. Add servers as load increases. With this: scaling is straightforward — add more servers, Redis coordinates everything."
+  },
+  {
+    "id": 716,
+    "cat": "Game Dev",
+    "q": "How would you add spectator mode?",
+    "a": "Spectators join the game room, receive all events, but server ignores any actions they try to send.",
+    "detail": "On spectator join: send current full game state snapshot, add their socket to the game broadcast list with a 'spectator' flag. Server: when broadcasting a move, send to all sockets (players and spectators). When receiving an action: check if socket is a player (has a seat). If spectator, reject with 'spectators cannot perform actions'. UI shows read-only game board. Rate limit spectator count per game — 1000 spectators per game × 100k games = too many connections."
+  },
+  {
+    "id": 717,
+    "cat": "Game Dev",
+    "q": "What is a game event log and why does it matter?",
+    "a": "Every player action stored as a row with a sequence number. Enables replay, desync debugging, and analytics.",
+    "detail": "game_events table: game_id, player_id, sequence_number, event_type (DICE_ROLL, ROAD_PLACED), payload JSONB ({result:7}, {edge:[1,2,'NE']}), created_at. Benefits: replay any game from scratch (sequence through all events), debug desyncs (compare what each client received vs what was stored), analytics (which numbers rolled most, common winning placements, trade patterns), dispute resolution, machine learning for bot opponents. Sequence numbers are critical for ordering."
+  },
+  {
+    "id": 718,
+    "cat": "Game Dev",
+    "q": "How do you implement a turn-based system?",
+    "a": "Game state tracks currentPlayerId. Server rejects actions from wrong player. Advance turn after valid action.",
+    "detail": "Game state: {currentPlayerId: 'player-a', phase: 'ROLL_DICE', ...}. On action received: if (event.playerId !== game.currentPlayerId) return error('Not your turn'). After valid action: advance turn (currentPlayerId = nextPlayer(game.players, game.currentPlayerId)). Broadcast new state including new currentPlayerId. Handle special cases: robber phase interrupts normal turn flow, trading can happen on other players' turns, victory point check after each action. State machine pattern is clean for complex turn flow."
+  },
+  {
+    "id": 719,
+    "cat": "Game Dev",
+    "q": "How would you design the matchmaking system?",
+    "a": "Players queue with ELO range. Match within acceptable range, widen if no match after timeout. Create game on match.",
+    "detail": "Player joins queue: ZADD matchmaking_queue currentTimestamp 'player:123:elo:1500'. Matchmaking job runs every second: find players with similar ELO. Acceptable range: ±200 ELO initially, widen by 50 every 10 seconds of waiting. On match: remove both from queue, create game in PostgreSQL, store active state in Redis, notify both players via WebSocket. Handle edge cases: player disconnects while in queue (TTL on queue entry), player already in game (check before queuing)."
+  },
+  {
+    "id": 720,
+    "cat": "Game Dev",
+    "q": "How would you implement A/B testing for a new UI?",
+    "a": "Assign users to groups on login. Both variants in same codebase behind a flag. Track key metrics. Don't end early.",
+    "detail": "Assign group on user creation or login: user.abGroup = userId % 2 === 0 ? 'A' : 'B'. Store in DB/session. Frontend: if (user.abGroup === 'B') return <NewLobbyUI /> else return <OldLobbyUI />. Track: games started, session length, premium conversion per group. Run until statistical significance (minimum 1-2 weeks, enough users). Don't end early even if one looks better (regression to the mean). Roll back immediately if error rate spikes. Both variants in same deployment — no separate deployments needed."
+  }
+]

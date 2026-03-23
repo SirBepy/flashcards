@@ -1,0 +1,107 @@
+[
+  {
+    "id": 1,
+    "cat": "TypeScript",
+    "q": "What's the difference between interface and type?",
+    "a": "interface is extendable and mergeable. type supports unions, intersections, and computed types.",
+    "detail": "Both describe object shapes, but interface supports declaration merging (declaring the same interface twice merges them) and is preferred for object shapes and class contracts. type is more flexible — it can describe unions (string | number), intersections (A & B), tuples, and conditional types. Use interface for objects, type for everything else. When in doubt, interface gives better error messages."
+  },
+  {
+    "id": 2,
+    "cat": "TypeScript",
+    "q": "What are generics?",
+    "a": "Type placeholders that let you write reusable code without losing type safety.",
+    "detail": "function identity<T>(x: T): T — T is inferred at the call site. When you call identity('hello'), TypeScript knows T is string and the return type is string. Generics are everywhere: Array<T>, Promise<T>, React components. Use them whenever you have a container or wrapper that works with different types of content."
+  },
+  {
+    "id": 3,
+    "cat": "TypeScript",
+    "q": "What is the difference between unknown and any?",
+    "a": "any disables type checking. unknown forces you to verify the type before using it.",
+    "detail": "With any, TypeScript gives up completely — you can call methods, pass it anywhere, no errors. With unknown, you must narrow the type first (typeof, instanceof, type guards) before doing anything with it. Always prefer unknown over any when accepting external data. any is basically saying 'I give up on type safety here'."
+  },
+  {
+    "id": 4,
+    "cat": "TypeScript",
+    "q": "What are decorators?",
+    "a": "Functions that wrap classes or methods to add behavior. Used heavily in TypeORM (@Entity, @Column).",
+    "detail": "Decorators run when the class is defined and attach metadata. TypeORM uses them to map TypeScript classes to database tables: @Entity() marks a class as a table, @Column() marks a property as a column, @PrimaryGeneratedColumn() auto-generates IDs. Require experimentalDecorators: true in tsconfig. You'll write them constantly at Colonist."
+  },
+  {
+    "id": 5,
+    "cat": "TypeScript",
+    "q": "Union vs intersection type?",
+    "a": "Union (A | B) = one OR the other. Intersection (A & B) = must satisfy both.",
+    "detail": "Union: type Status = 'active' | 'inactive' — value is one of those strings. Intersection: type Admin = User & { adminLevel: number } — must have all User fields AND adminLevel. Unions are used for function parameters that accept multiple types or discriminated unions for game events. Intersections for mixins and composing complex types."
+  },
+  {
+    "id": 6,
+    "cat": "TypeScript",
+    "q": "What is the never type?",
+    "a": "Represents something that never occurs — functions that always throw, or exhaustive switch checks.",
+    "detail": "Most useful for exhaustive checks. If you have type Shape = 'circle' | 'square' and a switch that handles both, the default branch is never. If you later add 'triangle' and forget a case, TypeScript errors on the never assignment. Also: functions that always throw have return type never because they never return a value."
+  },
+  {
+    "id": 7,
+    "cat": "TypeScript",
+    "q": "What is type narrowing?",
+    "a": "Using typeof, instanceof, or 'in' to tell TypeScript which specific type a value is inside a block.",
+    "detail": "With a broad type like string | number or unknown, TypeScript won't let you use type-specific methods until you narrow. typeof x === 'string' narrows inside that block. instanceof narrows classes. 'in' checks for property existence. Custom type guards use 'x is Type' return syntax. TypeScript is smart enough to track narrowing through if/else branches."
+  },
+  {
+    "id": 8,
+    "cat": "TypeScript",
+    "q": "What are the most useful utility types?",
+    "a": "Partial, Required, Pick, Omit, Readonly, Record, ReturnType — built-in generic type transformers.",
+    "detail": "Partial<T> makes all fields optional (great for update functions). Pick<T, 'a'|'b'> keeps only those fields. Omit<T, 'password'> removes fields. Readonly<T> prevents mutation. Record<string, number> creates an object type. ReturnType<typeof fn> extracts what a function returns. These save massive amounts of repetitive type writing."
+  },
+  {
+    "id": 9,
+    "cat": "TypeScript",
+    "q": "What does 'as const' do?",
+    "a": "Freezes values as literal types. Arrays become readonly tuples instead of general arrays.",
+    "detail": "Without as const: const arr = ['red','green'] has type string[]. With as const: type becomes readonly ['red','green']. Then typeof arr[number] gives you the union 'red' | 'green' — a union type derived from the array that stays in sync automatically. Great for config objects and lookup tables where you want exact literal types."
+  },
+  {
+    "id": 10,
+    "cat": "TypeScript",
+    "q": "What is a type guard?",
+    "a": "A function returning 'x is Type' — tells TypeScript what type a value is after the function returns true.",
+    "detail": "function isUser(x: unknown): x is User { return typeof x === 'object' && x !== null && 'name' in x; } — After calling this, TypeScript knows x is User in the true branch. Essential for safely handling data from APIs or WebSocket messages where the type is unknown. The correct alternative to just casting with 'as'."
+  },
+  {
+    "id": 11,
+    "cat": "TypeScript",
+    "q": "What is the difference between type assertion (as) and type guards?",
+    "a": "Type assertion forces TypeScript to believe you. Type guards actually verify at runtime.",
+    "detail": "const user = data as User — TypeScript trusts you, no runtime check. If data isn't actually a User, you get runtime errors later. Type guards actually check: if (isUser(data)) — only enters the block if it's truly a User. Always prefer type guards over assertions for external data. Use assertions only when you're certain and the compiler can't figure it out."
+  },
+  {
+    "id": 12,
+    "cat": "TypeScript",
+    "q": "What is a discriminated union?",
+    "a": "A union type with a common 'type' or 'kind' field that lets TypeScript narrow to the specific variant.",
+    "detail": "type GameEvent = { type: 'DICE_ROLL'; result: number } | { type: 'ROAD_PLACED'; position: [number, number] }. In a switch on event.type, TypeScript knows exactly which variant you're in and gives you the right properties. Perfect for game events, action types in state management, API responses with different shapes. Use this pattern constantly."
+  },
+  {
+    "id": 13,
+    "cat": "TypeScript",
+    "q": "What is optional chaining (?.) and nullish coalescing (??)?",
+    "a": "?. safely accesses properties that might be null/undefined. ?? returns the right side only if the left is null/undefined.",
+    "detail": "user?.address?.city — if user or address is null/undefined, returns undefined instead of throwing. ?? is like || but only triggers on null/undefined (not falsy): score ?? 0 returns 0 only if score is null/undefined, but keeps 0 and '' if those are valid values. Use ?? over || when 0 or empty string are valid values you want to keep."
+  },
+  {
+    "id": 14,
+    "cat": "TypeScript",
+    "q": "What is ReturnType and when do you use it?",
+    "a": "Extracts the return type of a function. Use it to derive types from functions instead of maintaining them separately.",
+    "detail": "type User = ReturnType<typeof getUser> — if getUser returns { id: number; name: string }, User becomes that type automatically. No need to maintain a separate type definition that could get out of sync. Works with async functions via Awaited<ReturnType<typeof asyncFn>>. Extremely useful when the function is the source of truth for the shape."
+  },
+  {
+    "id": 15,
+    "cat": "TypeScript",
+    "q": "What is the difference between Partial and Required?",
+    "a": "Partial makes all fields optional. Required makes all fields required.",
+    "detail": "Partial<User> is great for update/patch functions where you only send changed fields. Required<User> is useful when you have a type with optional fields but need a fully-complete version (like after fetching from DB). Often combined: type UpdateUser = Partial<Omit<User, 'id'>> — can update any field except id, and none are required."
+  }
+]

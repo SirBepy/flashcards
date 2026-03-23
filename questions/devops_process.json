@@ -1,0 +1,107 @@
+[
+  {
+    "id": 901,
+    "cat": "DevOps",
+    "q": "What is Docker?",
+    "a": "Containerization. Packages app + all dependencies into a portable container that runs identically anywhere.",
+    "detail": "Solves 'works on my machine'. Container includes OS layer, runtime, all npm packages, config. Runs identically in dev, staging, production. Dockerfile: FROM node:20-alpine, WORKDIR /app, COPY package*.json, RUN npm ci, COPY . ., RUN npm run build, CMD [\"node\",\"dist/index.js\"]. Lighter than VMs — share host OS kernel, start in seconds. You've used it even if not directly — most CI/CD pipelines run in Docker containers. At Colonist: Node.js app, PostgreSQL, and Redis each in their own container."
+  },
+  {
+    "id": 902,
+    "cat": "DevOps",
+    "q": "What is docker-compose?",
+    "a": "Defines and runs multi-container apps in one YAML file. One command (docker-compose up) starts everything.",
+    "detail": "services: app (your Node.js app, builds from Dockerfile), postgres (image: postgres:16, with DB name and password env vars), redis (image: redis:7-alpine). Services reference each other by service name as hostname. Volumes persist DB data between restarts. New developer: clone repo, run docker-compose up, have fully working local environment in 30 seconds. No manual PostgreSQL/Redis installation. Production: use Kubernetes or Docker Swarm for orchestration instead."
+  },
+  {
+    "id": 903,
+    "cat": "DevOps",
+    "q": "What is CI/CD?",
+    "a": "Continuous Integration/Deployment. Automates testing and deploying on every push. Prevents broken code reaching users.",
+    "detail": "CI: on every push/PR → run lint, TypeScript check, unit tests, build. If anything fails, developer is notified before merge. CD: if CI passes and it's pushed to main → automatically deploy to staging. Optionally auto-deploy to production. GitHub Actions workflow: on: push, jobs: test → npm run typecheck, npm test, npm run build → deploy to Digital Ocean. Colonist reviews mention 'efficient dev-ops, fast Github workflow' — they have CI/CD. You'll be expected to write GitHub Actions or at least not break them."
+  },
+  {
+    "id": 904,
+    "cat": "DevOps",
+    "q": "What is a staging environment?",
+    "a": "Production-like environment for testing before release. Same config as production but with test data.",
+    "detail": "Never test directly on production. Staging has same server config, same Docker setup, same environment variables (pointing to staging DB). Deploy to staging first, run through the feature manually, check for errors, then deploy to production. Colonist mentions 'testing servers' — that's their staging. Feature flags help: deploy to production behind a flag, test internally on production with the flag on, then enable for all users. Database migrations should be tested on staging data first."
+  },
+  {
+    "id": 905,
+    "cat": "DevOps",
+    "q": "What is a GitHub Action?",
+    "a": "CI/CD workflow defined in YAML that runs automatically on GitHub events (push, PR, schedule).",
+    "detail": ".github/workflows/ci.yml: on: [push, pull_request]. jobs: test: runs-on: ubuntu-latest. steps: checkout code, setup Node 20, npm ci, npm run typecheck, npm test, npm run build. On success and main branch: deploy step that SSHs to Digital Ocean and runs docker-compose pull && docker-compose up -d. Can also run on schedule (nightly tests), on PR comments, or manually triggered. You'll likely maintain and extend these at Colonist."
+  },
+  {
+    "id": 906,
+    "cat": "Process",
+    "q": "How do you approach debugging a bug you can't reproduce?",
+    "a": "Gather context, add more logging, look for patterns, check recent deployments, ask targeted questions.",
+    "detail": "First: which user, which browser, which time, which action? Does it correlate with a recent deploy? Is it one user or many? Add Sentry/structured logging around the suspected area. Try to reproduce in different conditions: different browser, slow network, simulate their account state. Check git log for recent changes at the time the bug appeared. If still can't reproduce: add comprehensive logging, wait for it to happen again with better data. Document even if you can't fix it — context helps whoever fixes it later."
+  },
+  {
+    "id": 907,
+    "cat": "Process",
+    "q": "How do you handle a production incident?",
+    "a": "Fix first, understand later. Communicate status. Rollback if possible. Post-mortem after. Blame-free.",
+    "detail": "Immediate: acknowledge ('we're aware and investigating'), assess severity, find fastest path to restore service — rollback last deploy, toggle feature flag off, restart process. Communicate: 'Resolved at 14:32, root cause investigation ongoing'. After: preserve logs/snapshots before they expire. Post-mortem: timeline, root cause (5 whys), impact, what worked, action items to prevent recurrence. Blame-free: focus on systems, not individuals. At Colonist with 2-week releases, incidents will happen — your response matters."
+  },
+  {
+    "id": 908,
+    "cat": "Process",
+    "q": "How do you estimate task complexity?",
+    "a": "Break into subtasks. Identify unknowns explicitly. Add buffer. Communicate uncertainty as a range. Update early if off.",
+    "detail": "Never estimate a large task as one unit. Break into subtasks small enough to reason about. Identify unknowns: 'The feature is 2 days if the third-party API is straightforward, +2 days if complex.' Add buffer: familiar work +20%, new territory +100%, unclear requirements = spike first. Estimate all the work: understanding requirements, reading existing code, writing tests, code review, deployment. Communicate uncertainty: '2-4 days' is more honest than '3 days'. If halfway and it's looking like double: communicate immediately, don't go silent."
+  },
+  {
+    "id": 909,
+    "cat": "Process",
+    "q": "How do you do a good code review?",
+    "a": "Check logic, edge cases, performance, readability. Be specific. Offer solutions. Praise good decisions too.",
+    "detail": "Not just 'looks good'. Look for: logic correctness (does it do what it claims?), edge cases (null, empty, zero), N+1 queries, missing indexes, security issues (input validation, auth checks), readability (will I understand this in 6 months?), test coverage. Write: 'This query causes N+1 — add relations:['players'] or use a JOIN' not 'This is wrong'. Differentiate: blocker vs suggestion vs nit. Praise: 'Nice use of discriminated union here — very clear'. Reviews teach and spread knowledge."
+  },
+  {
+    "id": 910,
+    "cat": "Process",
+    "q": "What makes good async communication for a remote team?",
+    "a": "Lead with the answer. Be specific. Include enough context. Write as if reader won't see it for 8 hours.",
+    "detail": "Pyramid Principle: answer first, details after. Bad: 'I looked into the leaderboard and after checking logs found a query issue...' Good: 'Leaderboard slow because game_events lacks index on player_id. Adding it now — let me know if you want to review first.' Specific status: 'Done except mobile < 375px layout. Finishing today by 5pm CET.' Context for async: include enough that they can act without hunting for the original conversation. Colonist uses screen recordings instead of long explanations — 30 seconds showing a bug > 200 words describing it."
+  },
+  {
+    "id": 911,
+    "cat": "Process",
+    "q": "How do you approach a new codebase?",
+    "a": "Read README. Get it running. Trace one feature end-to-end. Look at tests. Make small changes.",
+    "detail": "Day 1: read README, get local environment working before reading any code, understand folder structure, find entry point, scan package.json dependencies. Day 1-2: pick one feature and trace it completely — click → API call → route → service → DB query → response → render. This teaches architecture, patterns, naming conventions. Day 2-3: read tests (they're documentation). Day 3-5: make small changes — fix a bug, add a log, tweak UI. Verify understanding. Ask: what's the most complex area? (avoid initially), what patterns should I follow?"
+  },
+  {
+    "id": 912,
+    "cat": "Process",
+    "q": "What is a post-mortem?",
+    "a": "Structured review after an incident. Timeline, root cause, impact, what worked, action items. Always blame-free.",
+    "detail": "Done within 24-48h of incident resolution while memory is fresh. Timeline: what happened and when, minute by minute. Root cause: keep asking 'why' 5 times to find the actual cause vs the symptom. Impact: users affected, duration, revenue impact. What worked well in the response. What didn't work. Action items with owners and deadlines: add monitoring, fix the bug permanently, improve runbooks, add tests. Blame-free culture: 'the deployment process allowed this bug through' not 'Joe deployed broken code'. Shared in team wiki for future reference."
+  },
+  {
+    "id": 913,
+    "cat": "Process",
+    "q": "What makes a good commit message?",
+    "a": "Present tense, explains what AND why (not how). Under 72 chars for subject. Body for detail.",
+    "detail": "Bad: 'fixed stuff', 'wip', 'asdf'. Good: 'Fix player desync when reconnecting mid-game'. Great: 'Fix player desync when reconnecting mid-game\\n\\nPlayers who disconnected and reconnected were missing events that occurred during\\nthe disconnect window. Now send full state snapshot on reconnect plus missed\\nevents since last known sequence number.'. Subject: what changed and why (briefly). Body: why it was needed, what approach was taken, any caveats. Present tense: 'Fix bug' not 'Fixed bug' (reads as instruction: 'Apply this commit to fix bug')."
+  },
+  {
+    "id": 914,
+    "cat": "Process",
+    "q": "When do you ask for help?",
+    "a": "After 15-30 minutes of genuine effort. Come with what you've already tried and your best hypothesis.",
+    "detail": "Don't ask immediately — you learn by struggling and often solve it yourself. Don't wait 3 days — you block yourself and possibly others. Sweet spot: 15-30 minutes of genuine effort, then ask. Come prepared: 'I tried X and Y, both failed because Z. I think the issue is W — here's why. Does that make sense or am I missing something?' This demonstrates effort, shows you've thought about it, makes it easier for the other person to help efficiently. Colonist explicitly values 'not getting stuck' — they expect you to have a plan forward always."
+  },
+  {
+    "id": 915,
+    "cat": "Process",
+    "q": "What is version control best practices?",
+    "a": "Small focused commits. Feature branches. Pull requests for review. Never commit secrets. Tag releases.",
+    "detail": "Small commits: each commit does one thing, can be reverted independently. Feature branches: work on feature/player-reconnect branch, merge via PR. PRs for review: others review before merge to main. git rebase to keep history clean (no merge commits). Never commit: .env files, API keys, passwords — they're in git history forever even if deleted. .gitignore everything sensitive. Tag releases: git tag v2.3.1 — makes rollback easy. Good branch protection: require PR reviews and CI passing before merging to main."
+  }
+]

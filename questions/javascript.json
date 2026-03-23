@@ -1,0 +1,142 @@
+[
+  {
+    "id": 101,
+    "cat": "JavaScript",
+    "q": "What is the event loop?",
+    "a": "JS is single-threaded. Processes call stack first, then microtasks (Promises), then one macrotask (setTimeout).",
+    "detail": "Call stack runs synchronous code. When empty, ALL microtasks drain (Promise .then, queueMicrotask). Then ONE macrotask runs (setTimeout, setInterval). Then back to microtasks. This is why Promise.then always runs before setTimeout even with 0ms delay. Understanding this prevents bugs where you expect async operations to complete in a different order."
+  },
+  {
+    "id": 102,
+    "cat": "JavaScript",
+    "q": "What is a closure?",
+    "a": "A function that remembers variables from its outer scope even after the outer function has finished.",
+    "detail": "function makeCounter() { let count = 0; return () => count++; } — the returned function closes over count. Each call to makeCounter() creates an independent count. Uses: data encapsulation (count isn't accessible outside), partial application, memoization, event handlers that remember context. Classic gotcha: for(var i=0; i<3; i++) setTimeout(()=>console.log(i)) prints 3,3,3 — use let instead."
+  },
+  {
+    "id": 103,
+    "cat": "JavaScript",
+    "q": "What is hoisting?",
+    "a": "var and function declarations are moved to the top of their scope before execution. let/const are not (temporal dead zone).",
+    "detail": "var is hoisted and initialized as undefined — accessing before declaration gives undefined, not an error. Function declarations are fully hoisted including their body — you can call them before they're written. let/const are hoisted but not initialized — accessing before declaration throws ReferenceError (temporal dead zone). Function expressions (const fn = () => {}) are NOT hoisted."
+  },
+  {
+    "id": 104,
+    "cat": "JavaScript",
+    "q": "let vs const vs var?",
+    "a": "var = function-scoped, hoisted. let/const = block-scoped. const can't be reassigned (but objects can still be mutated).",
+    "detail": "Always use const by default. Switch to let only when you need to reassign. Never use var. const doesn't mean immutable — const user = {name:'Joe'}; user.name = 'Josip' is fine (modifying the object, not reassigning the variable). The const binding itself can't be reassigned: user = {} would error. Using const everywhere signals intent and prevents accidental reassignment bugs."
+  },
+  {
+    "id": 105,
+    "cat": "JavaScript",
+    "q": "How does 'this' work?",
+    "a": "Depends on call context. Method = the object. Regular function = global/undefined. Arrow = inherits from enclosing scope.",
+    "detail": "game.describe() — this is game. Extract it: const fn = game.describe; fn() — this is lost (global/undefined in strict mode). Arrow functions have no own this, inherit from where they're defined — perfect for callbacks inside class methods. Fix lost this with .bind(game), or define as arrow function. .call(context, args) and .apply(context, [args]) manually set this for one call."
+  },
+  {
+    "id": 106,
+    "cat": "JavaScript",
+    "q": "What are Promises?",
+    "a": "Objects representing a future value. States: pending, fulfilled, rejected. Chain with .then/.catch.",
+    "detail": "new Promise((resolve, reject) => { setTimeout(() => resolve('done'), 1000); }). States: pending → fulfilled or rejected. .then() for success, .catch() for error, .finally() always runs. Promise.all([p1,p2]) — parallel, fails fast. Promise.allSettled([p1,p2]) — parallel, waits for all. Promise.race([p1,p2]) — first to finish. Promise.any([p1,p2]) — first to succeed."
+  },
+  {
+    "id": 107,
+    "cat": "JavaScript",
+    "q": "What is async/await?",
+    "a": "Syntactic sugar over Promises. Makes async code look synchronous. async functions always return a Promise.",
+    "detail": "await pauses the function (not the thread) until the Promise resolves. Use try/catch for error handling. Don't await sequentially when you can parallelize: const [a,b] = await Promise.all([getA(), getB()]) is faster than awaiting one then the other. async functions always return a Promise even if you return a plain value — it gets wrapped automatically."
+  },
+  {
+    "id": 108,
+    "cat": "JavaScript",
+    "q": "What is event bubbling and delegation?",
+    "a": "Bubbling: events propagate up from child to parent. Delegation: attach one parent listener to handle all children.",
+    "detail": "Click on a button → fires on button, bubbles to div, body, document. e.stopPropagation() stops it. Delegation: instead of 100 listeners on 100 list items, attach one to the parent. Check e.target.closest('li') to find which item was clicked. Benefits: one listener (performance), works for dynamically added elements, simpler cleanup. e.target = actual clicked element. e.currentTarget = element with the listener."
+  },
+  {
+    "id": 109,
+    "cat": "JavaScript",
+    "q": "Debounce vs throttle?",
+    "a": "Debounce fires after user stops triggering. Throttle fires at most once per interval.",
+    "detail": "Debounce: user types 'Josip' rapidly → only one search request, 300ms after they stop typing. Throttle: scroll handler fires at most 10 times/second regardless of scroll speed. Use debounce when you only care about the final state (search input, resize finished). Use throttle for continuous updates at controlled rate (scroll position, game input). Lodash has both built-in."
+  },
+  {
+    "id": 110,
+    "cat": "JavaScript",
+    "q": "What is a memory leak?",
+    "a": "Memory allocated but never freed — the garbage collector can't collect it because something still holds a reference.",
+    "detail": "Common causes: event listeners not removed (element.removeEventListener on cleanup), setInterval that never clears (clearInterval(id) on cleanup), global variables accumulating data, closures holding large objects unnecessarily. PIXI.js specific: textures and sprites must be explicitly destroyed (sprite.destroy()) — they live in GPU memory. Detect with Chrome DevTools Memory tab — take heap snapshots and compare."
+  },
+  {
+    "id": 111,
+    "cat": "JavaScript",
+    "q": "== vs ===?",
+    "a": "== does type coercion before comparing. === checks type AND value. Always use ===.",
+    "detail": "0 == false is true (false coerces to 0). null == undefined is true. '1' == 1 is true. All of these are false with ===. The coercion rules are complex and unpredictable — just always use ===. eslint's eqeqeq rule enforces this. The one 'exception' some use: x == null checks for both null and undefined in one shot, but even this is generally avoided."
+  },
+  {
+    "id": 112,
+    "cat": "JavaScript",
+    "q": "null vs undefined?",
+    "a": "undefined = variable exists but has no value. null = explicitly set to mean 'no value'.",
+    "detail": "undefined comes from JavaScript: uninitialized variables, missing function arguments, missing object properties, functions with no return statement. null must be explicitly assigned — it means 'intentionally empty'. typeof null === 'object' is a famous 1995 JS bug that can never be fixed. Both are falsy. Check for either with x == null (rare case where == is acceptable) or x === null / x === undefined separately."
+  },
+  {
+    "id": 113,
+    "cat": "JavaScript",
+    "q": "What is Promise.all vs Promise.allSettled?",
+    "a": "all = fails fast if any Promise rejects. allSettled = waits for all, gives you results regardless of success or failure.",
+    "detail": "Promise.all([p1,p2,p3]) — if any rejects, the whole thing rejects immediately. Others may still run but results are discarded. Use when ALL results are needed and failure of one means operation failed. Promise.allSettled([p1,p2,p3]) — returns [{status:'fulfilled',value:...},{status:'rejected',reason:...}] for each. Use when you want all results and handle each independently. Always prefer these over sequential awaiting for parallel operations."
+  },
+  {
+    "id": 114,
+    "cat": "JavaScript",
+    "q": "Shallow vs deep copy?",
+    "a": "Shallow copies top-level but shares nested references. Deep copy duplicates everything recursively.",
+    "detail": "const copy = {...original} — nested objects still shared. Modifying copy.address.city changes original.address.city. Deep: structuredClone(obj) — modern, built-in, handles most types. JSON.parse(JSON.stringify(obj)) works but breaks Dates, functions, undefined, circular references. In game code, if you're modifying game state, be very careful whether you're working on a copy or a reference."
+  },
+  {
+    "id": 115,
+    "cat": "JavaScript",
+    "q": "What is map, filter, reduce?",
+    "a": "map transforms each element. filter keeps matching elements. reduce accumulates into a single value.",
+    "detail": "[1,2,3].map(x => x*2) → [2,4,6]. [1,2,3,4].filter(x => x%2===0) → [2,4]. [1,2,3,4].reduce((acc,x) => acc+x, 0) → 10. These are the workhorses of functional JS. Chain them: players.filter(p => p.elo > 1500).map(p => p.username).sort() — get usernames of high-ELO players. Never mutate the original array in map/filter callbacks."
+  },
+  {
+    "id": 116,
+    "cat": "JavaScript",
+    "q": "What is the spread operator and rest parameters?",
+    "a": "Spread (...) expands an iterable. Rest (...args) collects remaining arguments into an array.",
+    "detail": "Spread: const merged = {...obj1, ...obj2} — merge objects. const combined = [...arr1, ...arr2] — merge arrays. fn(...args) — spread array as function arguments. Rest: function sum(...nums) { return nums.reduce((a,b) => a+b) } — collects all arguments into nums array. Also in destructuring: const [first, ...rest] = [1,2,3,4] — first=1, rest=[2,3,4]."
+  },
+  {
+    "id": 117,
+    "cat": "JavaScript",
+    "q": "What is destructuring?",
+    "a": "Extracting values from objects or arrays into variables in a concise syntax.",
+    "detail": "Object: const {name, elo, address: {city}} = user — extracts name, elo, and city from nested address. With rename: const {name: username} = user. With default: const {elo = 1200} = user. Array: const [first, second, ...rest] = arr. In function params: function greet({name, elo = 1200}) {} — destructure directly from argument. Extremely common in modern JS — you'll use it constantly."
+  },
+  {
+    "id": 118,
+    "cat": "JavaScript",
+    "q": "What is optional chaining and nullish coalescing?",
+    "a": "?. safely accesses possibly-null properties. ?? returns right side only if left is null/undefined (not just falsy).",
+    "detail": "user?.address?.city — if user or address is null/undefined, returns undefined without throwing. user?.getProfile?.() — safely calls a method that might not exist. ?? vs ||: score ?? 0 keeps 0 and '' as valid values, only uses 0 if score is null/undefined. score || 0 would replace 0 with 0 (same) but also replace '' with 0 (probably not what you want). Use ?? when 0 and empty string are valid."
+  },
+  {
+    "id": 119,
+    "cat": "JavaScript",
+    "q": "What is a WeakMap?",
+    "a": "Like a Map but keys are weakly referenced — won't prevent garbage collection if the key object is no longer referenced elsewhere.",
+    "detail": "Regular Map: storing an object as a key keeps it alive forever even if nothing else references it. WeakMap: if the key object is garbage collected, the entry disappears too. Use for caching computed results per DOM element (if element is removed, cache is freed automatically) or storing private data per object instance. Limitations: keys must be objects, not iterable, no .size property."
+  },
+  {
+    "id": 120,
+    "cat": "JavaScript",
+    "q": "What is a generator function?",
+    "a": "A function that can pause execution with yield, returning an iterator. Useful for lazy sequences and async control flow.",
+    "detail": "function* counter() { let i = 0; while(true) { yield i++; } } — creates an infinite sequence that only computes values on demand. const gen = counter(); gen.next().value // 0, gen.next().value // 1. Used for lazy evaluation, infinite sequences, custom iterables. async generators (async function*) are useful for streaming data. Less common in typical app code but worth knowing conceptually."
+  }
+]

@@ -1,0 +1,72 @@
+[
+  {
+    "id": 801,
+    "cat": "Colonist Stack",
+    "q": "What is Colonist's full tech stack?",
+    "a": "Frontend: TS, HTML, EJS, SCSS, Webpack, PIXI.js. Backend: Node.js, Express, TS, PostgreSQL, TypeORM, Redis, Docker. Hosted on Digital Ocean.",
+    "detail": "Frontend: TypeScript everywhere, EJS templates for SSR pages (lobby, profiles, store), SCSS for styles, Webpack bundles everything, PIXI.js renders the game. Backend: Node.js runtime, Express for HTTP API, TypeScript, PostgreSQL for permanent data, TypeORM as ORM, Redis for game state/leaderboards/pub/sub, Docker for containerization. Infrastructure: Digital Ocean hosting, Ansible for server provisioning, GitHub Actions for CI/CD (inferred). They lean heavily on AI tooling for development speed."
+  },
+  {
+    "id": 802,
+    "cat": "Colonist Stack",
+    "q": "What is EJS and how does Colonist use it?",
+    "a": "Embedded JavaScript templates. Server renders HTML with dynamic data injected. Used for lobby, profiles, store — not the game.",
+    "detail": "<h1><%= user.username %></h1> — server fills in variables before sending HTML to browser. <% if (user.isPremium) { %>...<% } %> for conditional content. Server-side rendering means better SEO and faster first paint. Express: res.render('profile', {user, recentGames}). Colonist uses EJS for everything except the game itself — lobby, player profiles, leaderboard pages, store. The actual game board is PIXI.js (client-side). Partials for reusable components: <%- include('header.ejs') %>."
+  },
+  {
+    "id": 803,
+    "cat": "Colonist Stack",
+    "q": "What is Webpack?",
+    "a": "Module bundler. Takes all TS/SCSS/JS files, resolves imports, transpiles TypeScript, outputs browser-ready bundles.",
+    "detail": "Follows all imports recursively from entry point (main.ts), transpiles TypeScript → JavaScript via ts-loader, transforms SCSS → CSS via sass-loader, bundles into one (or few) output files. Dev mode: source maps, hot module replacement (instant browser updates on save). Prod mode: minification, tree-shaking (removes unused code), content hashing for cache busting. You've used it without knowing — Create React App uses it under the hood. Modern alternative: Vite (much faster). Colonist uses Webpack because it's established in their codebase."
+  },
+  {
+    "id": 804,
+    "cat": "Colonist Stack",
+    "q": "What is TypeORM and how do you use it at Colonist?",
+    "a": "ORM for TypeScript/Node. Define tables as TS classes with decorators. Handles SQL, migrations, relationships.",
+    "detail": "@Entity('games') class Game { @PrimaryGeneratedColumn() id: number; @Column() status: string; @OneToMany(() => GamePlayer, gp => gp.game) players: GamePlayer[]; }. Find: gameRepo.findOne({where:{id:123}, relations:['players']}). Query builder: createQueryBuilder('game').where('game.status = :s', {s:'active'}).getMany(). Migrations: typeorm migration:generate AddStatusIndex, typeorm migration:run. At Colonist: every persistent entity (User, Game, GamePlayer, GameEvent) is a TypeORM entity."
+  },
+  {
+    "id": 805,
+    "cat": "Colonist Stack",
+    "q": "What is Ansible?",
+    "a": "Server automation tool. YAML config describes desired server state, Ansible applies it across all servers.",
+    "detail": "You write playbooks: 'install Node.js, configure nginx, set environment variables, start the app'. Run against any number of servers. Ensures all servers are identical — no snowflake servers. Colonist uses it to provision and configure their Digital Ocean droplets. You don't need deep Ansible knowledge for a developer role — it's more DevOps territory. Just know: it's how they ensure consistent server configuration. Similar tools: Chef, Puppet, SaltStack."
+  },
+  {
+    "id": 806,
+    "cat": "Colonist Stack",
+    "q": "What is Digital Ocean?",
+    "a": "Cloud hosting provider. Simpler and cheaper than AWS. Colonist runs their servers there as Droplets.",
+    "detail": "Droplets = virtual private servers (VMs). Simple dashboard, competitive pricing. Also offers: managed PostgreSQL (no self-managing the database), managed Redis, Kubernetes, Spaces (object storage like S3), App Platform (like Heroku), Load Balancers, CDN. Colonist chose Digital Ocean for its simplicity — you don't need an AWS certification to navigate it. Other popular alternatives: Heroku, Render, Fly.io, Railway — all simpler than AWS."
+  },
+  {
+    "id": 807,
+    "cat": "Colonist Stack",
+    "q": "How does Colonist's release cycle work?",
+    "a": "2-week sprints. Pick highest-voted features from suggestion board. Test on staging. Release every Wednesday.",
+    "detail": "Players vote on features at colonist.featureupvote.com. Team picks highest-voted feasible items. Developers work async — no daily standups. Communicate via screen recordings and tickets. Test on staging/testing servers. Release Wednesday. Monitor analytics and error spikes. Post-release: watch player reactions. What this means for you: own your work start to finish, communicate in writing, ship frequently, care about players, track impact of your features. Colonist specifically says 100K+ players will interact with your work within days of an update."
+  },
+  {
+    "id": 808,
+    "cat": "Colonist Stack",
+    "q": "What is Colonist's dice algorithm?",
+    "a": "Deck-based, not pure RNG. Virtual deck of rolls, reshuffle at 12 remaining, 30% reduction on rolling same number twice.",
+    "detail": "Pure Math.random() feels unfair to humans — legitimate streaks feel manipulated. Colonist solution: virtual deck of 36 rolls (all two-dice combinations, correctly weighted). Shuffle and deal from it. Reshuffle when 12 cards remain. 30% probability reduction if same number would roll twice in a row. 1v1 mode additionally adjusts 7s based on who's on a streak. Result: distribution is guaranteed fair over 36 rolls while still feeling somewhat random. Players can also choose 'random' mode for true RNG."
+  },
+  {
+    "id": 809,
+    "cat": "Colonist Stack",
+    "q": "What does Colonist's development culture look like?",
+    "a": "Fully remote, async, minimal meetings (2/week), output-driven, screen recordings instead of meetings, everyone owns their work.",
+    "detail": "Two weekly meetings: team meeting (1 hour, sometimes play Colonist together), 1-on-1. Otherwise async — communicate via tickets, Discord/Slack messages, and screen recordings. 'We are not a fit if you need constant guidance and nudging.' — strong self-direction required. Everyone has access to metrics, roadmap, discussions. Fast development cycle — new features live within days. Players interact with your work directly. You'll need to be self-motivated, communicate clearly in writing, and take full ownership of features."
+  },
+  {
+    "id": 810,
+    "cat": "Colonist Stack",
+    "q": "What does 'Full-Stack Product Developer' mean at Colonist?",
+    "a": "You own features end-to-end: backend game logic → frontend PIXI rendering → player feedback analysis → iteration.",
+    "detail": "Not just coding tickets. You: implement game features (backend logic + frontend rendering), interact with players to understand problems, analyze metrics to verify impact, fix bugs across the full stack, improve code quality proactively. 'You will oversee the full development of game interfaces, ensuring seamless UI/UX across platforms, high code quality, performance, and stability.' Product-minded: you think about whether features work well for players, not just whether they compile. This is why they test with an assignment rather than just a coding challenge."
+  }
+]

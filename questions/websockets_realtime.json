@@ -1,0 +1,72 @@
+[
+  {
+    "id": 301,
+    "cat": "WebSockets",
+    "q": "WebSocket vs HTTP?",
+    "a": "HTTP = request/response, closes after. WebSocket = persistent bidirectional — either side can send anytime.",
+    "detail": "HTTP: client must always initiate. Server can never push. For real-time you'd have to poll constantly. WebSocket: after HTTP upgrade handshake, both sides can send messages at any time without the other requesting. ws:// or wss:// (secure, always use this in production). At Colonist: lobby/profile use HTTP, everything in-game (moves, dice, chat, trades) uses WebSocket."
+  },
+  {
+    "id": 302,
+    "cat": "WebSockets",
+    "q": "What is Socket.io?",
+    "a": "Library on top of WebSockets adding rooms, reconnection, fallback to long-polling, and acknowledgments.",
+    "detail": "Built-in rooms: io.to('game-123').emit('diceRoll', data) — only players in that game get it. Automatic reconnection with exponential backoff. Fallback to long-polling for environments where WebSockets are blocked (corporate firewalls). Acknowledgments: socket.emit('move', data, (response) => console.log('server acked')). Redis adapter for cross-instance broadcasting. Slight overhead vs raw WebSockets but massive convenience for games."
+  },
+  {
+    "id": 303,
+    "cat": "WebSockets",
+    "q": "How do you handle WebSockets across multiple server instances?",
+    "a": "Redis pub/sub as message broker. Server 1 publishes events, all servers subscribe and forward to their local sockets.",
+    "detail": "Player A on Server 1 makes a move. Server 1 can't reach Player B's socket on Server 2 directly. Solution: Server 1 publishes to Redis channel 'game-123:events'. Server 2 is subscribed to that channel and forwards to Player B. Socket.io has @socket.io/redis-adapter that does this automatically — just plug it in. All io.to('room').emit() calls automatically propagate across instances."
+  },
+  {
+    "id": 304,
+    "cat": "WebSockets",
+    "q": "What is pub/sub?",
+    "a": "Publishers send to a named channel. Subscribers receive from channels they've joined. Neither knows about the other.",
+    "detail": "Decoupled messaging — publishers don't know who's listening, subscribers don't know who's publishing. Redis: PUBLISH channel message, SUBSCRIBE channel. Fire-and-forget — if nobody is subscribed when you publish, message is lost. Not persistent (use Redis Streams for persistence). At Colonist: game event happens → publish to 'game-123:events' → all servers subscribed to that channel forward to their local players."
+  },
+  {
+    "id": 305,
+    "cat": "WebSockets",
+    "q": "What happens when a player disconnects mid-game?",
+    "a": "Game state lives server-side regardless. Start timer. Game can continue or pause. On reconnect, send full state snapshot.",
+    "detail": "socket.on('disconnect') → mark player disconnected, start 2-minute timer. Other players are notified. If timer expires: forfeit, bot takeover, or game pause (product decision). On reconnect: cancel timer, send full current game state + any missed events (using sequence numbers to know what they missed). This is why game state MUST live in Redis/server — not in the socket connection itself."
+  },
+  {
+    "id": 306,
+    "cat": "WebSockets",
+    "q": "What is long polling?",
+    "a": "Client makes HTTP request, server holds it open until data is available. Hacky real-time alternative before WebSockets.",
+    "detail": "Client sends request, server doesn't respond until it has data (or times out after ~30s). Client immediately sends another request. Creates many connections, high overhead, significant latency. Before WebSockets this was the main real-time approach. Now only used as a fallback (Socket.io does this automatically if WebSockets are unavailable). Don't design new systems around long polling."
+  },
+  {
+    "id": 307,
+    "cat": "WebSockets",
+    "q": "How do you implement a room system for games?",
+    "a": "Map of gameId → Set of sockets. On join: add socket to set. On leave/disconnect: remove. Broadcast to all sockets in the set.",
+    "detail": "const rooms = new Map(); // gameId → Set<WebSocket>. On player join: if(!rooms.has(gameId)) rooms.set(gameId, new Set()); rooms.get(gameId).add(socket). On move: rooms.get(gameId).forEach(sock => sock.send(data)). On disconnect: rooms.get(gameId).delete(socket); if(rooms.get(gameId).size === 0) rooms.delete(gameId). Socket.io does all of this with socket.join('game-123') and io.to('game-123').emit()."
+  },
+  {
+    "id": 308,
+    "cat": "WebSockets",
+    "q": "How do you handle WebSocket authentication?",
+    "a": "Verify JWT on connection (handshake). Store user identity on the socket object. Verify again on each sensitive action.",
+    "detail": "Client sends token during WebSocket upgrade (query param or first message). Server verifies JWT and stores userId on the socket: socket.userId = decoded.userId. Then for each game action: check socket.userId matches the current player in game state. Never trust client-sent userId — always use the one verified during authentication. Reject unauthenticated connections before they can do anything."
+  },
+  {
+    "id": 309,
+    "cat": "WebSockets",
+    "q": "What is Server-Sent Events (SSE)?",
+    "a": "One-way push from server to client over HTTP. Simpler than WebSockets but client can't send back.",
+    "detail": "Server sends events over a persistent HTTP connection. Client can only receive. Browser has built-in EventSource API. Great for: live notifications, leaderboard updates, activity feeds where the client doesn't need to respond. WebSocket is bidirectional (both can send). SSE is unidirectional (server→client only). For Colonist's game that needs player moves going UP to server, WebSocket is correct. SSE could work for a simple notification system."
+  },
+  {
+    "id": 310,
+    "cat": "WebSockets",
+    "q": "How do you detect and handle a stale/broken WebSocket connection?",
+    "a": "Heartbeat: send ping every N seconds. If no pong received within timeout, close and trigger reconnect.",
+    "detail": "Network connections can break without a clean close event — both sides think they're connected but messages aren't getting through (half-open connection). Solution: periodic heartbeat. Server sends ping every 30 seconds. Client responds with pong. If server doesn't receive pong within 5 seconds, it closes the connection. Client detects close event and reconnects. WebSocket protocol has built-in ping/pong frames. Socket.io handles heartbeats automatically (pingTimeout, pingInterval config)."
+  }
+]

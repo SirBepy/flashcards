@@ -1,0 +1,107 @@
+[
+  {
+    "id": 201,
+    "cat": "Node.js",
+    "q": "What is Node.js?",
+    "a": "JS runtime on V8. Non-blocking event-driven I/O. Great for many concurrent connections (games, chat, APIs).",
+    "detail": "Single-threaded but handles thousands of concurrent WebSocket connections via the event loop — no thread-per-connection overhead. When it makes a DB query, it doesn't wait (block). It registers a callback and handles other requests. NOT good for CPU-intensive tasks (image processing, video encoding) — these block the single thread. Colonist's entire backend runs on Node: WebSocket handling, API, game logic, DB queries."
+  },
+  {
+    "id": 202,
+    "cat": "Node.js",
+    "q": "What is Express.js?",
+    "a": "Minimal Node.js web framework. Handles HTTP routing and middleware.",
+    "detail": "app.get('/users/:id', async (req, res) => { res.json(await getUser(req.params.id)); }). Very minimal and unopinionated — doesn't tell you how to structure your app. You compose it with other libraries. Alternatives: Fastify (2-3x faster), NestJS (opinionated, TypeScript-first, decorators), Koa (more modern async design). For Colonist's API routes — profile, leaderboard, store, match history — Express or similar."
+  },
+  {
+    "id": 203,
+    "cat": "Node.js",
+    "q": "What is middleware in Express?",
+    "a": "Functions that run between request arriving and response being sent. Used for auth, logging, parsing, error handling.",
+    "detail": "(req, res, next) => {} — must call next() to pass to the next middleware, otherwise request hangs. Runs in registration order. Error middleware has 4 params: (err, req, res, next). Common: express.json() parses request body, cors() adds CORS headers, auth middleware checks JWT and rejects unauthorized requests. The middleware chain is how you compose behavior without touching route handlers."
+  },
+  {
+    "id": 204,
+    "cat": "Node.js",
+    "q": "What is JWT?",
+    "a": "JSON Web Token. Signed token encoding user identity. Stateless auth — server doesn't need to store sessions.",
+    "detail": "Three parts: header.payload.signature. Server creates on login: jwt.sign({userId:123}, SECRET, {expiresIn:'7d'}). Client stores it (localStorage or httpOnly cookie) and sends with every request: Authorization: Bearer <token>. Server verifies: jwt.verify(token, SECRET). Stateless = any server can verify any token. Downside: can't invalidate before expiry without a blacklist in Redis. Never put passwords in JWT payload — it's signed, not encrypted."
+  },
+  {
+    "id": 205,
+    "cat": "Node.js",
+    "q": "Authentication vs Authorization?",
+    "a": "Authentication = who are you. Authorization = what are you allowed to do.",
+    "detail": "Authentication: verify identity — login with password, verify JWT, OAuth. Answers 'are you who you claim to be?'. Authorization: check permissions — can this user delete this post? Can they access admin panel? Happens AFTER authentication. Common patterns: RBAC (Role-Based Access Control — admin/user/moderator roles), resource ownership checks (can only edit your own games). Always authenticate first, then authorize."
+  },
+  {
+    "id": 206,
+    "cat": "Node.js",
+    "q": "What is rate limiting?",
+    "a": "Restricting requests per client per time window. Prevents abuse, brute force, API overload.",
+    "detail": "Express: express-rate-limit library. windowMs: 15*60*1000 (15 min), max: 100 requests. Returns 429 Too Many Requests when exceeded. Stricter on auth endpoints (5 attempts per 15 min) to prevent brute force. Multi-server problem: each instance has its own counter. Fix: store counts in Redis so all instances share the same rate limit. At Colonist, rate limit game action endpoints to prevent spam moves."
+  },
+  {
+    "id": 207,
+    "cat": "Node.js",
+    "q": "What is CORS?",
+    "a": "Browser security policy. Blocks JS requests to different domains unless the server explicitly allows it.",
+    "detail": "Same-Origin Policy: JS on colonist.io can't fetch from api.othersite.com unless that server allows it. CORS headers opt in: Access-Control-Allow-Origin. Only affects browsers — server-to-server calls, curl, Postman are unaffected. Preflight OPTIONS request sent first for non-simple requests (with Authorization header, PUT/DELETE). Fix is always on the SERVER, not the client. Use the cors npm package: app.use(cors({origin: 'https://colonist.io'}))."
+  },
+  {
+    "id": 208,
+    "cat": "Node.js",
+    "q": "What is horizontal vs vertical scaling?",
+    "a": "Vertical = bigger server. Horizontal = more servers. Horizontal is more resilient but requires stateless app design.",
+    "detail": "Vertical: upgrade to more RAM/CPU. Simple but has a ceiling and single point of failure. Horizontal: add more server instances behind a load balancer. No ceiling, resilient (one dies, others handle load). Requires stateless app: no in-memory sessions (use Redis), no local file storage (use S3), WebSockets need Redis pub/sub for cross-instance communication. Colonist almost certainly uses horizontal scaling — their Redis usage enables this."
+  },
+  {
+    "id": 209,
+    "cat": "Node.js",
+    "q": "What is a REST API?",
+    "a": "HTTP-based API using standard verbs (GET/POST/PUT/DELETE) and stateless requests.",
+    "detail": "GET = read. POST = create. PUT = replace entire resource. PATCH = partial update. DELETE = remove. Stateless = server doesn't remember previous requests, each request has all needed info. Status codes: 200 OK, 201 Created, 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 409 Conflict, 429 Too Many Requests, 500 Server Error. PUT vs PATCH: PUT needs the full object, PATCH only changed fields."
+  },
+  {
+    "id": 210,
+    "cat": "Node.js",
+    "q": "What are environment variables and why use them?",
+    "a": "Config values stored outside code (process.env). Never hardcode secrets — they'd be in your git history forever.",
+    "detail": "DATABASE_URL, JWT_SECRET, REDIS_URL, NODE_ENV — these differ between dev/staging/production and contain secrets. Store in .env file locally (add to .gitignore), set as actual environment variables in production. Use dotenv package to load .env: require('dotenv').config(). Never commit .env to git. TypeScript: use a config module that reads process.env with fallbacks and validation — fail fast on startup if required vars are missing."
+  },
+  {
+    "id": 211,
+    "cat": "Node.js",
+    "q": "What is connection pooling?",
+    "a": "Reusing a fixed set of DB connections instead of opening a new one per request. Opening connections is expensive.",
+    "detail": "Every new PostgreSQL connection involves TCP handshake + authentication + memory allocation on the DB server. At 1000 req/sec, opening a new connection per request would be catastrophically slow. Pool keeps 10-20 connections open and reuses them. When a query finishes, connection returns to the pool. If all connections are busy, new requests queue. TypeORM handles pooling internally — configure poolSize in DataSource."
+  },
+  {
+    "id": 212,
+    "cat": "Node.js",
+    "q": "What is a webhook?",
+    "a": "HTTP callback — an external service calls YOUR server when something happens, rather than you polling.",
+    "detail": "Instead of checking 'did payment complete?' every minute, payment provider calls your endpoint the moment it happens: POST /webhooks/payment-completed. You respond 200 OK to acknowledge. More efficient and immediate than polling. Common uses: payment processors (Stripe), version control events (GitHub Actions triggers), third-party service events. Verify webhook authenticity using a shared secret/signature to prevent fake calls."
+  },
+  {
+    "id": 213,
+    "cat": "Node.js",
+    "q": "What is process.nextTick vs setImmediate?",
+    "a": "nextTick fires before the next event loop iteration (after current operation). setImmediate fires in the check phase of the NEXT iteration.",
+    "detail": "Both schedule async callbacks but at different points. nextTick runs after current synchronous code completes but BEFORE any I/O events or timers — it's actually a microtask. setImmediate runs in the check phase of the next event loop iteration, after I/O callbacks. In practice: use nextTick to defer something to 'just after this synchronous code' and setImmediate when you want to yield to I/O. Most app code doesn't need either directly."
+  },
+  {
+    "id": 214,
+    "cat": "Node.js",
+    "q": "What is TypeORM?",
+    "a": "ORM for TypeScript/Node. Define DB tables as TS classes with decorators. Handles SQL, migrations, and relationships.",
+    "detail": "@Entity() class Game { @PrimaryGeneratedColumn() id: number; @Column() status: string; @OneToMany(() => GamePlayer, gp => gp.game) players: GamePlayer[]; }. Query: gameRepo.find({where:{status:'active'}, relations:['players']}). Complex queries: createQueryBuilder. Migrations: generated automatically from entity changes, run in order, versioned. TypeORM is the database layer you'll use at Colonist for all persistent data."
+  },
+  {
+    "id": 215,
+    "cat": "Node.js",
+    "q": "What is the difference between TCP and UDP?",
+    "a": "TCP = reliable, ordered, connection-based. UDP = fast, unreliable, no ordering guarantee. WebSockets use TCP.",
+    "detail": "TCP guarantees delivery and ordering — great for turn-based games like Catan where every move must arrive correctly. UDP is faster (no handshake, no retransmission) but can lose packets — used in FPS games where a missed position update is better than waiting. Colonist uses WebSockets (TCP-based) — every dice roll, move, trade must be reliably delivered in order. Real-time shooters often use UDP + their own reliability layer."
+  }
+]

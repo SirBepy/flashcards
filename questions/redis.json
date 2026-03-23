@@ -1,0 +1,72 @@
+[
+  {
+    "id": 501,
+    "cat": "Redis",
+    "q": "What is Redis?",
+    "a": "In-memory key-value store. Sub-millisecond reads/writes. Used for caching, sessions, leaderboards, pub/sub, rate limiting.",
+    "detail": "Keeps all data in RAM — orders of magnitude faster than disk-based DBs. Not a replacement for PostgreSQL — complementary. PostgreSQL for permanent relational data, Redis for anything needing speed. Single-threaded but handles 100k+ ops/second because memory access is that fast. Persistence optional: RDB snapshots (point-in-time) or AOF log (every write). At Colonist: active game state, leaderboards, pub/sub for cross-server events."
+  },
+  {
+    "id": 502,
+    "cat": "Redis",
+    "q": "What are Redis sorted sets?",
+    "a": "Set where each member has a numeric score. Auto-sorted by score. Perfect for real-time leaderboards.",
+    "detail": "ZADD leaderboard 1500 'player:123'. ZREVRANGE leaderboard 0 9 WITHSCORES (top 10). ZRANK leaderboard 'player:123' (player's rank, 0-indexed). ZINCRBY leaderboard 50 'player:123' (increase ELO by 50). All O(log n). After each game: ZADD with new ELO. API for top 100: ZREVRANGE leaderboard 0 99 WITHSCORES. Player's rank: ZREVRANK. Persist to PostgreSQL every few minutes for durability."
+  },
+  {
+    "id": 503,
+    "cat": "Redis",
+    "q": "What is Redis TTL?",
+    "a": "Time To Live — keys automatically delete themselves after N seconds. No manual cleanup needed.",
+    "detail": "SET key value EX 3600 (expires in 1 hour). EXPIRE key 3600 (set expiry on existing key). TTL key (seconds remaining, -1=permanent, -2=doesn't exist). Use for: sessions (86400 = 24h), OTP codes (300 = 5 min), cached data (60 = 1 min refresh), rate limit windows (900 = 15 min). Active game state in Redis probably has a TTL — if a game is inactive for hours, clean it from Redis (already persisted to PostgreSQL)."
+  },
+  {
+    "id": 504,
+    "cat": "Redis",
+    "q": "What is cache invalidation?",
+    "a": "Strategy for keeping cached data fresh — expire or update it when underlying data changes.",
+    "detail": "TTL-based: auto-expire after N seconds (simple, may serve slightly stale data). Write-through: update cache AND database simultaneously (always fresh, more complex). Cache-aside (most common): read cache → miss → read DB → store in cache → return. On data change: delete the cache key. Event-driven: publish a 'data changed' event, cache service subscribes and invalidates. At Colonist: leaderboard cache probably uses TTL (slightly stale is fine), player profile might use write-through."
+  },
+  {
+    "id": 505,
+    "cat": "Redis",
+    "q": "Redis vs PostgreSQL — when to use each?",
+    "a": "Redis for speed/temporary data. PostgreSQL for permanent/relational/complex queries.",
+    "detail": "Redis: active game state (fast reads every frame), leaderboard (needs sorting), sessions (fast auth check), rate limiting (atomic INCR), pub/sub (cross-server events), caching expensive query results. PostgreSQL: user accounts, game history, payment records, anything needing JOINs or complex queries, anything that must survive a Redis restart. Often used together: Redis as fast layer in front of PostgreSQL. Think of Redis as RAM, PostgreSQL as disk."
+  },
+  {
+    "id": 506,
+    "cat": "Redis",
+    "q": "What are Redis data structures?",
+    "a": "Strings, Lists, Sets, Sorted Sets, Hashes, Streams. Each optimized for different use cases.",
+    "detail": "Strings: cache, counters (INCR), sessions. Lists: queues (LPUSH/RPOP), recent activity feeds. Sets: unique members — track online players (SADD/SISMEMBER), tags. Sorted Sets: leaderboards, priority queues. Hashes: store objects with fields — HSET user:123 name 'Joe' elo '1500'. Streams: persistent pub/sub with consumer groups — for event sourcing. At Colonist: sorted sets for leaderboard, pub/sub for cross-server, strings with TTL for cache, hashes for player session data."
+  },
+  {
+    "id": 507,
+    "cat": "Redis",
+    "q": "What is Redis pub/sub vs Streams?",
+    "a": "Pub/sub is fire-and-forget (lost if no subscriber). Streams are persistent — messages stored and can be replayed.",
+    "detail": "Pub/sub: PUBLISH channel msg → all current subscribers receive it. If nobody subscribed → message lost. Can't replay missed messages. Perfect for real-time game event broadcasting where you don't need persistence. Streams: XADD stream * key value → stored permanently. Consumers can read from any offset. Consumer groups allow multiple workers. At Colonist: pub/sub for live game events (cross-server). Streams would be appropriate if you need guaranteed delivery of events."
+  },
+  {
+    "id": 508,
+    "cat": "Redis",
+    "q": "How would you implement rate limiting with Redis?",
+    "a": "INCR a key per user per time window. EXPIRE it to auto-reset. Check count before allowing request.",
+    "detail": "const count = await redis.incr('ratelimit:' + userId); if (count === 1) await redis.expire('ratelimit:' + userId, 60); // 1-minute window. if (count > 100) return res.status(429).json({error:'Too many requests'}). Atomic INCR means no race conditions. Multi-instance safe — all servers share the same Redis counter. Use INCR + EXPIRE for sliding window, or sorted sets with timestamps for more precise rate limiting."
+  },
+  {
+    "id": 509,
+    "cat": "Redis",
+    "q": "What is Redis persistence?",
+    "a": "Optional disk persistence — RDB (periodic snapshots) or AOF (log every write). By default Redis is in-memory only.",
+    "detail": "No persistence: fastest, data lost on restart. RDB (Redis Database): snapshot at intervals (SAVE 900 1 = save if 1 change in 15 min). Fast restart, may lose recent data. AOF (Append Only File): log every write operation. Slower but can reconstruct to last command. AOF + RDB: best of both. For Colonist: active game state probably has no persistence (it's transient, backed up to PostgreSQL anyway). Leaderboard might use AOF to avoid losing recent rank changes on restart."
+  },
+  {
+    "id": 510,
+    "cat": "Redis",
+    "q": "What is Redis cluster?",
+    "a": "Horizontal scaling for Redis — data sharded across multiple Redis nodes. For when one Redis instance isn't enough.",
+    "detail": "Single Redis handles 100k+ ops/second on decent hardware — sufficient for most apps including Colonist. If you need more: Redis Cluster shards data across nodes using consistent hashing (16384 hash slots). Each node handles a range of slots. Pub/sub and some commands become more complex in cluster mode. Redis Sentinel provides high availability (failover) without sharding. Most startups don't need cluster — a properly sized single instance handles enormous load."
+  }
+]
