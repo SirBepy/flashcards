@@ -1,7 +1,14 @@
 {
   "title": "Flashcards",
-  "description": "Study flashcards covering JavaScript, TypeScript, Node.js, PostgreSQL, Redis, WebSockets, game architecture, and more.",
-  "tags": ["JavaScript", "TypeScript", "Node.js", "PostgreSQL", "Redis", "WebSockets", "Study Tool", "HTML", "CSS"],
-  "type": "web",
-  "deploy_url": ""
+  "shortDescription": "Study flashcards for JS, TS, Node, PostgreSQL, Redis, WebSockets, and game dev.",
+  "type": "Web",
+  "status": "finished",
+  "languages": ["JavaScript", "HTML", "CSS"],
+  "frameworks": [],
+  "tools": [],
+  "liveUrl": "https://sirbepy.github.io/flashcards/",
+  "mainImage": "screenshot-1.png",
+  "images": ["screenshot-1.png"],
+  "year": 2026,
+  "impressiveness": 2
 }

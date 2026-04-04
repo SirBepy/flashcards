@@ -9,7 +9,7 @@ const JSON_FILES = [
 async function loadQuestions() {
   const results = await Promise.all(
     JSON_FILES.map(f =>
-      fetch(`questions/${f}.json`).then(r => r.json()).catch(() => [])
+      fetch(`assets/data/${f}.json`).then(r => r.json()).catch(() => [])
     )
   );
   state.allQuestions = results.flat();
